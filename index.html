@@ -630,16 +630,17 @@ async function playSet(i){
  if(IN_CLAUDE){toast('Откройте сет на YouTube');window.open(link,'_blank','noopener');return}
  const tok=++P.tok;stopAll();P.i=i;P.setMode=true;$('bar').hidden=false;document.body.classList.add('hasbar');updSrc();
  $('bt').textContent=t.title+' — '+t.artist;$('bs').textContent='Загружаю сет…';ui();
- try{await loadYt();if(tok!==P.tok)return;ytP.loadVideoById({videoId:state.setVideo,startSeconds:sec});P.playing=true;$('bs').textContent='Сет на YouTube · '+t.time;ui()}
+ try{await loadYt();if(tok!==P.tok)return;P.setT=Date.now();ytP.loadVideoById({videoId:state.setVideo,startSeconds:sec});P.playing=true;$('bs').textContent='Сет на YouTube · '+t.time;ui()}
  catch(e){$('bs').textContent='Не удалось открыть сет';P.playing=false;ui()}
 }
-setInterval(()=>{if(!P.setMode||!ytP||!ytP.getCurrentTime||!P.playing)return;const now=ytP.getCurrentTime();let k=-1;
+setInterval(()=>{if(!P.setMode||!ytP||!ytP.getCurrentTime||!P.playing||Date.now()-(P.setT||0)<4000||ytP.getPlayerState()!==1)return;const now=ytP.getCurrentTime();let k=-1;
  state.tracks.forEach((t,j)=>{const s=toSec(t.time);if(s!==null&&s<=now+1)k=j});
- if(k>=0&&k!==P.i){P.i=k;const t=state.tracks[k];$('bt').textContent=t.title+' — '+t.artist;$('bs').textContent='Сет на YouTube · '+t.time;render()}},1000);
-function next(){if(P.setMode){const j=state.tracks.findIndex((t,j)=>j>P.i&&toSec(t.time)!==null);if(j>=0)ytP.seekTo(toSec(state.tracks[j].time),true);return}
+ if(k>=0&&k!==P.i)setCur(k)},1000);
+function setCur(k){P.i=k;const t=state.tracks[k];$('bt').textContent=t.title+' — '+t.artist;$('bs').textContent='Сет на YouTube · '+t.time;render()}
+function next(){if(P.setMode){const j=state.tracks.findIndex((t,j)=>j>P.i&&toSec(t.time)!==null);if(j>=0){P.setT=Date.now();ytP.seekTo(toSec(state.tracks[j].time),true);setCur(j)}return}
  if(P.i+1<state.tracks.length)play(P.i+1,1);else{P.playing=false;ui();toast('Плейлист закончился')}}
 function prev(){if(P.setMode){let j=-1;state.tracks.forEach((t,k)=>{if(k<P.i&&toSec(t.time)!==null)j=k});const cur=toSec(state.tracks[P.i].time);
-  if(ytP.getCurrentTime()-cur>5||j<0)ytP.seekTo(cur,true);else ytP.seekTo(toSec(state.tracks[j].time),true);return}
+  P.setT=Date.now();if(ytP.getCurrentTime()-cur>5||j<0)ytP.seekTo(cur,true);else{ytP.seekTo(toSec(state.tracks[j].time),true);setCur(j)}return}
  if(!useYt()&&au.currentTime>3){au.currentTime=0;return}if(P.i>0)play(P.i-1,-1)}
 au.addEventListener('ended',next);
 au.addEventListener('timeupdate',()=>{if(au.duration)$('progi').style.width=(au.currentTime/au.duration*100)+'%'});
