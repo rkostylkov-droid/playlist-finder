@@ -117,6 +117,27 @@ body.hasbar{padding-bottom:108px}
 .srcseg{display:inline-flex;border-radius:999px;background:rgba(255,255,255,.12);padding:3px;margin-left:6px}
 .srcseg button{font:inherit;font-size:12px;font-weight:600;border:0;background:transparent;color:#fff;padding:0 10px;min-height:32px;border-radius:999px;cursor:pointer}
 .srcseg button[aria-pressed=true]{background:#fff;color:#121212}
+/* tracklist import */
+.modes{margin:0 0 16px}
+.modes button[aria-pressed=true]{background:var(--vin);color:#fff}
+.drop{display:block;border:2px dashed currentColor;border-radius:16px;padding:20px 16px;text-align:center;cursor:pointer;background:rgba(255,255,255,.14);font-weight:600}
+.drop.over{background:rgba(255,255,255,.32)}
+.drop small{display:block;font-weight:400;opacity:.85;margin-top:4px}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.thumb{position:relative;width:72px;height:72px;border-radius:10px;background:#fff center/cover no-repeat;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.thumb button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;border:0;background:var(--vin);color:#fff;cursor:pointer;font-size:16px;line-height:1}
+.imp textarea{min-height:84px;margin-top:12px}
+.imp input[type=url]{width:100%;font:inherit;font-size:16px;padding:12px 16px;min-height:48px;border-radius:14px;border:2px solid transparent;background:light-dark(#fff,#1a0d07);color:var(--ink);margin-top:10px}
+.imp input[type=url]:focus{outline:none;border-color:var(--vin)}
+/* mix mode */
+.lk.tx{width:auto;min-width:44px;padding:0 9px;font:700 12px "Golos Text",sans-serif;letter-spacing:.02em}
+.own{font:inherit;font-size:13px;font-weight:600;min-height:44px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
+.own[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:#121212}
+li.t.owned .nm{opacity:.55}
+.st{font:inherit;font-size:13px;font-weight:600;min-height:44px;padding:0 12px;border-radius:12px;border:0;background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
+.st:hover{background:var(--line)}
+.tm{font-variant-numeric:tabular-nums;color:var(--or);font-weight:600}
+.cnt{font-size:14px;color:var(--mute);align-self:center}
 /* settings */
 .cfgbtn{font:inherit;font-size:14px;font-weight:600;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer}
 dialog{border:0;border-radius:20px;padding:0;max-width:560px;width:calc(100% - 32px);background:var(--bg);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
@@ -139,6 +160,15 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <div>
    <h1>Плейлист по&nbsp;вашему запросу</h1>
    <p class="lead">Опишите настроение, жанр, повод или пару любимых исполнителей. Claude подберёт реальные треки и выстроит их по порядку, а вы откроете каждый в Spotify или YouTube.</p>
+   <div class="seg modes" role="group" aria-label="Режим" id="modes"><button type="button" data-m="ask" aria-pressed="true">По запросу</button><button type="button" data-m="imp" aria-pressed="false">Из треклиста</button></div>
+   <div class="imp" id="imp" hidden>
+    <label class="drop" id="drop" for="imgIn">Перетащите сюда скриншоты треклиста<small>или нажмите, чтобы выбрать, или вставьте ⌘V. Можно несколько подряд</small></label>
+    <input id="imgIn" type="file" accept="image/*" multiple hidden>
+    <div class="thumbs" id="thumbs"></div>
+    <textarea id="impTxt" aria-label="Текст треклиста" placeholder="Или вставьте треклист текстом, например из описания или комментария под видео"></textarea>
+    <input id="setUrl" type="url" inputmode="url" aria-label="Ссылка на сет" placeholder="Ссылка на сет на YouTube (необязательно): по таймкодам можно будет слушать треки прямо в сете">
+    <div class="row" style="margin-top:14px"><button class="go" id="impGo" type="button"><i></i><span>Распознать треклист</span></button></div>
+   </div>
    <form id="f">
     <label for="q" class="note" style="display:block;margin:0 0 6px">Ваш запрос</label>
     <textarea id="q" placeholder="Например: спокойный инди-фолк для дождливого воскресного утра, что-то вроде Bon Iver и Novo Amor"></textarea>
@@ -147,10 +177,10 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
      <div class="seg" role="group" aria-label="Количество треков" id="cnt"></div>
      <button class="go" id="go" type="submit"><i></i><span>Собрать плейлист</span></button>
     </div>
-    <p class="note" id="status"></p>
-    <button class="cfgbtn" id="cfgOpen" type="button" style="margin-top:6px">Ключи API и модель</button>
-    <button class="cfgbtn" id="instBtn" type="button" style="margin-top:6px" hidden>Установить как приложение</button>
    </form>
+   <p class="note" id="status"></p>
+   <button class="cfgbtn" id="cfgOpen" type="button" style="margin-top:6px">Ключи API и модель</button>
+   <button class="cfgbtn" id="instBtn" type="button" style="margin-top:6px" hidden>Установить как приложение</button>
   </div>
   <div class="rec" id="rec">
    <svg viewBox="0 0 200 200" aria-hidden="true"><g class="disc">
@@ -188,11 +218,13 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
      <button type="button" data-x="txt">Текст (.txt)<small>Для TuneMyMusic, Soundiiz и заметок</small></button>
      <button type="button" data-x="csv">Таблица (.csv)<small>Открывается в Excel и Google Таблицах</small></button>
      <button type="button" data-x="m3u">Плейлист (.m3u)<small>Для VLC и других плееров</small></button>
+     <button type="button" data-x="buy">Список покупок (.txt)<small>Треки без отметки «есть», со ссылками на Beatport</small></button>
      <button type="button" data-x="json">Данные (.json)<small>Полная копия с пояснениями</small></button>
      <button type="button" data-x="link">Скопировать ссылку на плейлист<small>Плейлист зашит прямо в ссылку</small></button>
     </div>
    </div>
    <button class="btn" id="redo" type="button">Собрать заново</button>
+   <span class="cnt" id="ownCnt" hidden></span>
   </div>
   <div class="move">
    <b>Как сохранить весь плейлист в Spotify или YouTube одним списком:</b> нажмите «Скопировать список», откройте <a href="https://www.tunemymusic.com/transfer" rel="noopener">TuneMyMusic</a> или <a href="https://soundiiz.com/" rel="noopener">Soundiiz</a>, выберите источник «Текст», вставьте список и укажите Spotify или YouTube как место назначения. Сама страница не может войти в ваш аккаунт, поэтому треки открываются поиском.
@@ -251,12 +283,17 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-const PRESETS=['Энергичная тренировка','Фокус и работа без слов','Русский рок 90-х','Летний вечер на веранде','Лоу-фай для учёбы','Грустные песни под дождь','Роуд-трип по побережью','Джаз для ужина'];
+const PRESETS0=0;const PRESETS=['Энергичная тренировка','Фокус и работа без слов','Русский рок 90-х','Летний вечер на веранде','Лоу-фай для учёбы','Грустные песни под дождь','Роуд-трип по побережью','Джаз для ужина'];
 const ICONS={
  spotify:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.6 14.4a.6.6 0 0 1-.9.2c-2.4-1.5-5.4-1.8-9-1a.6.6 0 1 1-.3-1.2c3.9-.9 7.2-.5 9.9 1.1.3.2.4.6.3.9Zm1.2-2.7a.8.8 0 0 1-1 .3c-2.8-1.7-7-2.2-10.3-1.2a.8.8 0 1 1-.4-1.5c3.7-1.1 8.4-.6 11.5 1.4.3.2.4.7.2 1Zm.1-2.8C14.6 9 9.1 8.8 6 9.8a.9.9 0 1 1-.6-1.8c3.6-1.1 9.6-.9 13.4 1.4a.9.9 0 0 1-.9 1.5Z"/></svg>',
  youtube:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 8.2a3 3 0 0 0-2.1-2.1C18 5.6 12 5.6 12 5.6s-6 0-7.9.5A3 3 0 0 0 2 8.2 31 31 0 0 0 1.6 12c0 1.3.1 2.6.4 3.8a3 3 0 0 0 2.1 2.1c1.9.5 7.9.5 7.9.5s6 0 7.9-.5a3 3 0 0 0 2.1-2.1c.3-1.2.4-2.5.4-3.8 0-1.3-.1-2.6-.4-3.8ZM10 15.1V8.9l5.2 3.1L10 15.1Z"/></svg>',
  ytm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5"/><path d="M10.5 9.8v4.4l3.7-2.2z" fill="currentColor" stroke="none"/></svg>'};
 const PLAT=[['spotify','Spotify','Открыть в Spotify'],['youtube','YouTube','Найти на YouTube'],['ytm','YT Music','Найти в YouTube Music']];
+const SHOPS=[['bp','BP','Beatport',q=>'https://www.beatport.com/search?q='+q],['tx','TX','Traxsource',q=>'https://www.traxsource.com/search?term='+q],['jd','JD','Juno Download',q=>'https://www.junodownload.com/search/?q%5Ball%5D%5B%5D='+q],['bc','BC','Bandcamp',q=>'https://bandcamp.com/search?item_type=t&q='+q]];
+const mainArtist=a=>String(a||'').replace(/\s+(feat\.?|ft\.?|featuring|presents|pres\.)\s+.*$/i,'').trim();
+const shopQ=t=>encodeURIComponent(mainArtist(t.artist)+' '+t.title);
+const toSec=s=>{const p=String(s||'').split(':').map(Number);if(p.some(isNaN)||p.length<2)return null;return p.reduce((a,b)=>a*60+b,0)};
+const ytId=u=>{const m=String(u||'').match(/(?:v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{11})/);return m?m[1]:''};
 const trk=n=>n+' '+(n%10===1&&n%100!==11?'трек':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'трека':'треков');
 const url=(p,t)=>{const q=encodeURIComponent(t.artist+' '+t.title);
  return p==='spotify'?'https://open.spotify.com/search/'+q:p==='youtube'?'https://www.youtube.com/results?search_query='+q:'https://music.youtube.com/search?q='+q};
@@ -285,26 +322,30 @@ $('chips').innerHTML=PRESETS.map(p=>`<button type="button" class="chip">${esc(p)
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$('q').value=b.textContent;$('q').focus()});
 const segRender=()=>{
  $('cnt').innerHTML=[10,15,25].map(n=>`<button type="button" data-n="${n}" aria-pressed="${n===count}">${n} треков</button>`).join('');
- $('plat').innerHTML=PLAT.map(([k,n])=>`<button type="button" data-p="${k}" aria-pressed="${k===plat}">${n}</button>`).join('')};
+ $('plat').innerHTML=PLAT.concat([['shop','Для микса']]).map(([k,n])=>`<button type="button" data-p="${k}" aria-pressed="${k===plat}">${n}</button>`).join('')};
 $('cnt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;count=+b.dataset.n;store.set('pl.count',count);segRender()});
 $('plat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;plat=b.dataset.p;store.set('pl.plat',plat);segRender();render()});
 
 function render(){
  $('pt').textContent=state.title||'Без названия';
  $('pd').textContent=state.desc||'';
- $('tag').textContent=state.sample?'Пример плейлиста':(state.query?'По запросу: '+state.query:'Ваш плейлист');
+ $('tag').textContent=state.sample?'Пример плейлиста':state.kind==='tracklist'?'Треклист сета'+(state.setVideo?' · с таймкодами':''):(state.query?'По запросу: '+state.query:'Ваш плейлист');
  $('lblT').textContent=state.title||'Сторона A';
  $('lblS').textContent=state.tracks.length?trk(state.tracks.length):'';
- const order=[PLAT.find(p=>p[0]===plat),...PLAT.filter(p=>p[0]!==plat)];
- $('list').innerHTML=state.tracks.length?state.tracks.map((t,i)=>`<li class="t${i===P.i&&!$('bar').hidden?' on':''}">
-  <div><div class="nm">${esc(t.title)} <span>— ${esc(t.artist)}</span></div>${t.note?`<div class="why">${esc(t.note)}</div>`:''}</div>
-  <div class="links">${t.year?`<span class="yr">${esc(t.year)}</span>`:''}<button class="pb" type="button" data-play="${i}" aria-label="${esc((i===P.i&&P.playing?'Пауза: ':'Слушать: ')+t.artist+' — '+t.title)}">${i===P.i&&P.playing?IC.pause:IC.play}</button>${order.map(([k,,lab],j)=>`<a class="lk${j?'':' main'}" href="${esc(url(k,t))}" target="_blank" rel="noopener" title="${esc(lab)}" aria-label="${esc(lab+': '+t.artist+' — '+t.title)}">${ICONS[k]}</a>`).join('')}<button class="x" type="button" data-i="${i}" aria-label="Убрать трек">×</button></div>
- </li>`).join(''):'<li class="empty">Здесь появятся треки.</li>';
+ const shop=plat==='shop';
+ const order=shop?[]:[PLAT.find(p=>p[0]===plat),...PLAT.filter(p=>p[0]!==plat)];
+ $('list').innerHTML=state.tracks.length?state.tracks.map((t,i)=>{const meta=[t.label,t.note].filter(Boolean).join(' · ');return `<li class="t${i===P.i&&!$('bar').hidden?' on':''}${t.own?' owned':''}">
+  <div><div class="nm">${esc(t.title)} <span>— ${esc(t.artist)}</span></div>${t.time||meta?`<div class="why">${t.time?`<span class="tm">${esc(t.time)}</span>${meta?' · ':''}`:''}${esc(meta)}</div>`:''}</div>
+  <div class="links">${t.year?`<span class="yr">${esc(t.year)}</span>`:''}<button class="pb" type="button" data-play="${i}" aria-label="${esc((i===P.i&&P.playing?'Пауза: ':'Слушать: ')+t.artist+' — '+t.title)}">${i===P.i&&P.playing?IC.pause:IC.play}</button>${state.setVideo&&toSec(t.time)!==null?`<button class="st" type="button" data-set="${i}" title="Слушать этот момент сета">в сете</button>`:''}${shop?SHOPS.map(([k,ab,lab,fn],j)=>`<a class="lk tx${j?'':' main'}" href="${esc(fn(shopQ(t)))}" target="_blank" rel="noopener" title="${esc('Найти в '+lab)}" aria-label="${esc('Найти в '+lab+': '+t.artist+' — '+t.title)}">${ab}</a>`).join('')+`<button class="own" type="button" data-own="${i}" aria-pressed="${!!t.own}">${t.own?'✓ Есть':'Есть?'}</button>`:order.map(([k,,lab],j)=>`<a class="lk${j?'':' main'}" href="${esc(url(k,t))}" target="_blank" rel="noopener" title="${esc(lab)}" aria-label="${esc(lab+': '+t.artist+' — '+t.title)}">${ICONS[k]}</a>`).join('')}<button class="x" type="button" data-i="${i}" aria-label="Убрать трек">×</button></div>
+ </li>`}).join(''):'<li class="empty">Здесь появятся треки.</li>';
  const has=state.tracks.length>0;
  $('more').disabled=busy||!has||!gen;$('copy').disabled=!has;$('expBtn').disabled=!has;$('playAll').disabled=!has;$('redo').disabled=busy||!state.query||!gen;
+ const owned=state.tracks.filter(t=>t.own).length;$('ownCnt').hidden=!shop||!has;$('ownCnt').textContent='Есть '+owned+' из '+state.tracks.length;
  renderHist();
 }
 $('list').addEventListener('click',e=>{
+ const o=e.target.closest('[data-own]');if(o){const t=state.tracks[+o.dataset.own];t.own=!t.own;save(true);render();return}
+ const st=e.target.closest('[data-set]');if(st){playSet(+st.dataset.set);return}
  const p=e.target.closest('[data-play]');if(p){const i=+p.dataset.play;if(i===P.i&&!$('bar').hidden)toggle();else play(i);return}
  const b=e.target.closest('.x');if(!b)return;const i=+b.dataset.i;state.tracks.splice(i,1);
  if(!$('bar').hidden){if(i===P.i){stopAll();if(state.tracks.length)play(Math.min(i,state.tracks.length-1));else closeBar()}else if(i<P.i)P.i--}
@@ -322,13 +363,15 @@ function save(final){
  if(final){let h=store.get('pl.hist',[]).filter(p=>p.id!==state.id);h.unshift(state);store.set('pl.hist',h.slice(0,8))}
 }
 
-function parse(txt,done){
+function parse(txt,done,imp){
  const lines=txt.split('\n');if(!done)lines.pop();
  const o={title:'',desc:'',tracks:[]};
  for(const raw of lines){const l=raw.trim().replace(/^[*-]\s*/,'');if(!l)continue;
   if(/^TITLE\s*:/i.test(l))o.title=l.replace(/^TITLE\s*:\s*/i,'');
   else if(/^DESC\s*:/i.test(l))o.desc=l.replace(/^DESC\s*:\s*/i,'');
-  else{const p=l.split('|').map(s=>s.trim());if(p.length>=3&&/^\d+\.?$/.test(p[0])&&p[1]&&p[2])o.tracks.push({artist:p[1],title:p[2],year:/^\d{4}$/.test(p[3]||'')?p[3]:'',note:p.slice(4).join(' ')})}}
+  else{const p=l.split('|').map(s=>s.trim());if(p.length>=3&&/^\d+\.?$/.test(p[0])&&p[1]&&p[2]){const year=/^\d{4}$/.test(p[3]||'')?p[3]:'';
+   if(imp){const tm=(p[5]||'').replace(/^[\[(]|[\])]$/g,'');o.tracks.push({artist:p[1],title:p[2],year,label:p[4]||'',time:/^\d{1,2}(:\d{2}){1,2}$/.test(tm)?tm:'',note:''})}
+   else o.tracks.push({artist:p[1],title:p[2],year,note:p.slice(4).join(' ')})}}}
  return o;
 }
 function prompt(q,n,exclude){
@@ -379,23 +422,99 @@ async function run(mode){
  }finally{busy=false;$('go').disabled=false;$('rec').classList.remove('spin');render()}
 }
 function status(s){$('status').textContent=s}
+
+/* ---------- tracklist import: screenshots, text, set link ---------- */
+let imgs=[],mode=store.get('pl.mode','ask');
+function setMode(m){mode=m;store.set('pl.mode',m);$('imp').hidden=m!=='imp';$('f').hidden=m==='imp';
+ [...$('modes').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m))}
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
+async function shrink(file){
+ const bmp=await createImageBitmap(file);const k=Math.min(1,2000/Math.max(bmp.width,bmp.height));
+ if(k===1&&file.size<3.5e6&&/png|jpe?g|webp|gif/.test(file.type))return file;
+ const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+ let b=await new Promise(r=>c.toBlob(r,'image/png'));if(b.size>3.5e6)b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));return b;
+}
+async function addFiles(list){
+ for(const f of [...list].filter(f=>f.type&&f.type.startsWith('image/'))){
+  if(imgs.length>=8){toast('Не больше 8 скриншотов за раз');break}
+  try{const b=await shrink(f);imgs.push({blob:b,url:URL.createObjectURL(b)})}catch(e){toast('Не удалось открыть картинку')}}
+ renderThumbs();
+}
+function renderThumbs(){$('thumbs').innerHTML=imgs.map((m,i)=>`<div class="thumb" style="background-image:url('${m.url}')"><button type="button" data-rm="${i}" aria-label="Убрать скриншот">×</button></div>`).join('')}
+$('thumbs').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const [m]=imgs.splice(+b.dataset.rm,1);URL.revokeObjectURL(m.url);renderThumbs()});
+$('imgIn').addEventListener('change',e=>{addFiles(e.target.files);e.target.value=''});
+const dz=$('drop');
+['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over')}));
+dz.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+document.addEventListener('paste',e=>{const fs=[...(e.clipboardData&&e.clipboardData.files||[])];if(!fs.length)return;
+ if(mode!=='imp')setMode('imp');e.preventDefault();addFiles(fs)});
+function importPrompt(text,nImg){
+ return `Перед тобой треклист диджейского сета${nImg?` (${nImg>1?nImg+' скриншота, они идут подряд':'скриншот'})`:''}${text?(nImg?' и текст':' в виде текста'):''}. Перепиши его в структурированный список.
+${text?'Текст треклиста (между линиями):\n-----\n'+text+'\n-----\n':''}
+Правила:
+- Переписывай точно как в источнике. Ничего не придумывай, не заменяй треки и не «исправляй» названия; убирай только лишние пробелы и явные ошибки распознавания.
+- Версию микса или ремикса оставляй в названии трека в скобках, например «My My My (Stonebridge Remix)».
+- feat., ft., presents оставляй в поле исполнителя.
+- Неизвестный трек («ID - ID») пиши как ID в соответствующем поле.
+- Сохраняй порядок источника и не пропускай треки, их может быть много. Строки, повторяющиеся на стыке скриншотов, не дублируй.
+- Год и лейбл бери из источника; если их нет, оставляй поле пустым. Таймкод пиши как в источнике (0:00, 1:04:50); если его нет, оставляй пустым.
+- Если в источнике нет треклиста, ответь одной строкой: NONE
+Ответ строго в таком формате, без markdown, без вступления и заключения:
+TITLE: название сета (имя диджея или название, если они есть в источнике; иначе стиль, до 5 слов)
+DESC: одно предложение: стиль, годы, сколько треков
+1 | Исполнитель | Название (версия) | Год | Лейбл | Таймкод
+2 | ...`;
+}
+async function runImport(){
+ if(busy)return;
+ if(!gen){status('Чтобы распознавать треклисты вне Claude, добавьте ключ Anthropic API.');openCfg();return}
+ const text=$('impTxt').value.trim(),link=$('setUrl').value.trim(),vid=ytId(link);
+ if(!imgs.length&&!text){status('Добавьте скриншот треклиста или вставьте его текстом.');return}
+ if(link&&!vid)toast('Не узнал ссылку на YouTube, таймкоды будут без перехода в сет');
+ if(!$('bar').hidden)closeBar();
+ state={id:Date.now(),kind:'tracklist',query:'',title:'Распознаю треклист…',desc:'',tracks:[],setVideo:vid};
+ busy=true;ctl=new AbortController();$('impGo').disabled=true;$('rec').classList.add('spin');
+ status('Claude читает треклист…');render();window.scrollTo({top:$('pt').offsetTop-24,behavior:'smooth'});
+ const apply=(txt,done)=>{const o=parse(txt,done,true);state.title=o.title||(done?'Треклист сета':'Распознаю треклист…');state.desc=o.desc;state.tracks=o.tracks;render()};
+ try{
+  const opts={signal:ctl.signal,modelTier:'default',cache:false,onText:({text})=>apply(text,false)};
+  if(imgs.length)opts.images=imgs.map(m=>m.blob);
+  const r=await gen(importPrompt(text,imgs.length),opts);
+  apply(r.text||'',true);
+  if(!state.tracks.length){status(/NONE/.test(r.text||'')?'На картинке не нашлось треклиста. Попробуйте другой скриншот.':'Не получилось разобрать треклист. Попробуйте ещё раз.');state=store.get('pl.current',null)||SAMPLE}
+  else{state.query='похожие треки в духе этого сета: '+(state.title||'')+(state.desc?'. '+state.desc:'');
+   plat='shop';store.set('pl.plat',plat);segRender();
+   status('Готово: '+trk(state.tracks.length)+'. Проверьте названия, отметьте треки, которые уже есть, и ищите остальные в магазинах.');save(true)}
+ }catch(e){
+  if(e&&e.code==='not_granted'){claudeGen=null;pickGen();status('Нет доступа к Claude для этой страницы.')}
+  else if(e&&e.name==='AbortError')status('Остановлено.');
+  else if(e&&(e.code==='rate_limited'||e.status===429))status('Слишком много запросов. Подождите минуту и попробуйте снова.');
+  else if(e&&(e.status===401||e.status===403))status('Ключ Anthropic API не подошёл. Проверьте его в настройках.');
+  else if(e&&e.status===413)status('Скриншоты слишком большие. Уберите часть или сделайте их меньше.');
+  else status('Что-то пошло не так: '+((e&&e.message)||'ошибка')+'. Попробуйте ещё раз.');
+  if(!state.tracks.length)state=store.get('pl.current',null)||SAMPLE;
+ }finally{busy=false;$('impGo').disabled=false;$('rec').classList.remove('spin');render()}
+}
+$('impGo').addEventListener('click',runImport);
 $('f').addEventListener('submit',e=>{e.preventDefault();run('new')});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();run('new')}});
 $('more').addEventListener('click',()=>run('more'));
 $('redo').addEventListener('click',()=>{$('q').value=state.query||'';run('new')});
 let tt;const toast=s=>{$('toast').textContent=s;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),2200)};
 $('copy').addEventListener('click',async()=>{
- const txt=state.tracks.map(t=>t.artist+' - '+t.title).join('\n');
+ const txt=state.tracks.map(t=>(t.time?t.time+' ':'')+t.artist+' - '+t.title).join('\n');
  try{await navigator.clipboard.writeText(txt);toast('Список скопирован: '+trk(state.tracks.length))}
  catch(e){toast('Не удалось скопировать автоматически')}
 });
 
 /* ---------- generation: inside Claude or with your own API key ---------- */
 let SDK=null;
-async function apiGen(p,{signal,onText}={}){
+const b64of=b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(b)});
+async function apiGen(p,{signal,onText,images}={}){
  if(!SDK)SDK=(await import('https://esm.sh/@anthropic-ai/sdk')).default;
  const client=new SDK({apiKey:cfg.key,dangerouslyAllowBrowser:true});
- const body={model:cfg.model,max_tokens:16000,output_config:{effort:'medium'},messages:[{role:'user',content:p}]};
+ const body={model:cfg.model,max_tokens:16000,output_config:{effort:'medium'},messages:[{role:'user',content:images&&images.length?[...await Promise.all(images.map(async b=>({type:'image',source:{type:'base64',media_type:/png|jpeg|webp|gif/.test(b.type)?b.type:'image/png',data:await b64of(b)}}))),{type:'text',text:p}]:p}]};
  // Opus and Sonnet: retry a refused request on a fallback model on the server side
  if(cfg.model!=='claude-haiku-5-5'){body.betas=['server-side-fallback-2026-07-01'];body.fallbacks='default'}
  const stream=client.beta.messages.stream(body,{signal});
@@ -469,18 +588,18 @@ async function findYt(t){
 }
 let ytP=null,ytReady=null;
 function loadYt(){if(ytReady)return ytReady;ytReady=new Promise(res=>{window.onYouTubeIframeAPIReady=()=>{ytP=new YT.Player('ytp',{width:'160',height:'90',playerVars:{playsinline:1,rel:0},events:{onReady:()=>res(ytP),onStateChange:e=>{
- if(e.data===YT.PlayerState.ENDED)next();else if(e.data===YT.PlayerState.PLAYING){P.playing=true;ui()}else if(e.data===YT.PlayerState.PAUSED){P.playing=false;ui()}}}})};
+ if(e.data===YT.PlayerState.ENDED){if(P.setMode){P.playing=false;ui()}else next()}else if(e.data===YT.PlayerState.PLAYING){P.playing=true;ui()}else if(e.data===YT.PlayerState.PAUSED){P.playing=false;ui()}}}})};
  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s)});return ytReady}
-const useYt=()=>!IN_CLAUDE&&P.src==='yt'&&!!cfg.yt;
-function updSrc(){$('srcseg').hidden=!cfg.yt||IN_CLAUDE;[...$('srcseg').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===(useYt()?'yt':'pv')));$('bar').classList.toggle('ytmode',useYt())}
+const useYt=()=>!IN_CLAUDE&&(P.setMode||P.src==='yt'&&!!cfg.yt);
+function updSrc(){$('srcseg').hidden=!cfg.yt||IN_CLAUDE||!!P.setMode;[...$('srcseg').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===(useYt()?'yt':'pv')));$('bar').classList.toggle('ytmode',useYt())}
 $('srcseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;P.src=b.dataset.s;store.set('pl.src',P.src);updSrc();if(P.i>=0)play(P.i)});
 function stopAll(){au.pause();if(ytP&&ytP.pauseVideo)ytP.pauseVideo();P.playing=false}
 function ui(){$('bPlay').innerHTML=P.playing?IC.pause:IC.play;$('bPlay').setAttribute('aria-label',P.playing?'Пауза':'Играть');render()}
-function closeBar(){stopAll();$('bar').hidden=true;document.body.classList.remove('hasbar');P.i=-1;render()}
+function closeBar(){stopAll();P.setMode=false;$('bar').hidden=true;document.body.classList.remove('hasbar');P.i=-1;render()}
 async function play(i,dir=1,skips=0){
  const t=state.tracks[i];if(!t)return;
  if(!canNet()){toast(desk&&desk.install?'Плеер работает в приложении: нажмите «Установить как приложение»':'Плеер работает в приложении для Mac или в браузере');return}
- const tok=++P.tok;stopAll();P.i=i;$('bar').hidden=false;document.body.classList.add('hasbar');updSrc();
+ const tok=++P.tok;stopAll();P.i=i;P.setMode=false;$('bar').hidden=false;document.body.classList.add('hasbar');updSrc();
  $('bt').textContent=t.title+' — '+t.artist;$('bs').textContent='Ищу трек…';$('progi').style.width='0';$('art').style.backgroundImage='';ui();
  try{
   if(useYt()){
@@ -505,8 +624,23 @@ async function play(i,dir=1,skips=0){
 function toggle(){if(P.i<0)return play(0);
  if(useYt()&&ytP){P.playing?ytP.pauseVideo():ytP.playVideo();return}
  if(!au.src)return play(P.i);if(au.paused){au.play().then(()=>{P.playing=true;ui()}).catch(()=>{})}else{au.pause();P.playing=false;ui()}}
-function next(){if(P.i+1<state.tracks.length)play(P.i+1,1);else{P.playing=false;ui();toast('Плейлист закончился')}}
-function prev(){if(!useYt()&&au.currentTime>3){au.currentTime=0;return}if(P.i>0)play(P.i-1,-1)}
+async function playSet(i){
+ const t=state.tracks[i],sec=toSec(t&&t.time);if(!t||sec===null||!state.setVideo)return;
+ const link='https://www.youtube.com/watch?v='+state.setVideo+'&t='+sec+'s';
+ if(IN_CLAUDE){toast('Откройте сет на YouTube');window.open(link,'_blank','noopener');return}
+ const tok=++P.tok;stopAll();P.i=i;P.setMode=true;$('bar').hidden=false;document.body.classList.add('hasbar');updSrc();
+ $('bt').textContent=t.title+' — '+t.artist;$('bs').textContent='Загружаю сет…';ui();
+ try{await loadYt();if(tok!==P.tok)return;ytP.loadVideoById({videoId:state.setVideo,startSeconds:sec});P.playing=true;$('bs').textContent='Сет на YouTube · '+t.time;ui()}
+ catch(e){$('bs').textContent='Не удалось открыть сет';P.playing=false;ui()}
+}
+setInterval(()=>{if(!P.setMode||!ytP||!ytP.getCurrentTime||!P.playing)return;const now=ytP.getCurrentTime();let k=-1;
+ state.tracks.forEach((t,j)=>{const s=toSec(t.time);if(s!==null&&s<=now+1)k=j});
+ if(k>=0&&k!==P.i){P.i=k;const t=state.tracks[k];$('bt').textContent=t.title+' — '+t.artist;$('bs').textContent='Сет на YouTube · '+t.time;render()}},1000);
+function next(){if(P.setMode){const j=state.tracks.findIndex((t,j)=>j>P.i&&toSec(t.time)!==null);if(j>=0)ytP.seekTo(toSec(state.tracks[j].time),true);return}
+ if(P.i+1<state.tracks.length)play(P.i+1,1);else{P.playing=false;ui();toast('Плейлист закончился')}}
+function prev(){if(P.setMode){let j=-1;state.tracks.forEach((t,k)=>{if(k<P.i&&toSec(t.time)!==null)j=k});const cur=toSec(state.tracks[P.i].time);
+  if(ytP.getCurrentTime()-cur>5||j<0)ytP.seekTo(cur,true);else ytP.seekTo(toSec(state.tracks[j].time),true);return}
+ if(!useYt()&&au.currentTime>3){au.currentTime=0;return}if(P.i>0)play(P.i-1,-1)}
 au.addEventListener('ended',next);
 au.addEventListener('timeupdate',()=>{if(au.duration)$('progi').style.width=(au.currentTime/au.duration*100)+'%'});
 setInterval(()=>{if(useYt()&&ytP&&ytP.getDuration&&P.playing){const d=ytP.getDuration();if(d)$('progi').style.width=(ytP.getCurrentTime()/d*100)+'%'}},500);
@@ -531,12 +665,14 @@ const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').
 async function exp(kind){
  const T=state.tracks;
  if(kind==='txt')download(fname('txt'),(state.title?state.title+'\n\n':'')+T.map(t=>t.artist+' - '+t.title).join('\n')+'\n','text/plain;charset=utf-8');
- if(kind==='csv')download(fname('csv'),'﻿'+[['№','Исполнитель','Трек','Год','Почему этот трек','Spotify','YouTube'].map(csvq).join(','),
-  ...T.map((t,i)=>[i+1,t.artist,t.title,t.year,t.note,url('spotify',t),url('youtube',t)].map(csvq).join(','))].join('\r\n'),'text/csv;charset=utf-8');
+ if(kind==='csv')download(fname('csv'),'﻿'+[['№','Таймкод','Исполнитель','Трек','Год','Лейбл','Есть','Примечание','Beatport','Spotify','YouTube'].map(csvq).join(','),
+  ...T.map((t,i)=>[i+1,t.time,t.artist,t.title,t.year,t.label,t.own?'да':'',t.note,SHOPS[0][3](shopQ(t)),url('spotify',t),url('youtube',t)].map(csvq).join(','))].join('\r\n'),'text/csv;charset=utf-8');
+ if(kind==='buy'){const need=T.filter(t=>!t.own);if(!need.length){toast('Все треки отмечены как «есть»');return}
+  download(fname('txt').replace(/\.txt$/,' — купить.txt'),'Купить ('+need.length+' из '+T.length+')'+(state.title?': '+state.title:'')+'\n\n'+need.map((t,i)=>(i+1)+'. '+t.artist+' - '+t.title+(t.label?' ['+t.label+(t.year?', '+t.year:'')+']':'')+'\n   '+SHOPS[0][3](shopQ(t))).join('\n')+'\n','text/plain;charset=utf-8')}
  if(kind==='m3u'){toast('Собираю ссылки на превью…');const rows=[];for(const t of T){const r=canNet()?await findPreview(t).catch(()=>null):null;rows.push(`#EXTINF:-1,${t.artist} - ${t.title}\n${r?r.url:url('youtube',t)}`)}
   download(fname('m3u'),'#EXTM3U\n#PLAYLIST:'+(state.title||'Плейлист')+'\n'+rows.join('\n')+'\n','audio/x-mpegurl;charset=utf-8')}
- if(kind==='json')download(fname('json'),JSON.stringify({title:state.title,desc:state.desc,query:state.query,tracks:T.map(({artist,title,year,note})=>({artist,title,year,note}))},null,2),'application/json');
- if(kind==='link'){const data=b64e(JSON.stringify({t:state.title,d:state.desc,q:state.query,k:T.map(t=>[t.artist,t.title,t.year||'',t.note||''])}));
+ if(kind==='json')download(fname('json'),JSON.stringify({title:state.title,desc:state.desc,query:state.query,setVideo:state.setVideo||undefined,tracks:T.map(({artist,title,year,label,time,note,own})=>({artist,title,year,label,time,note,own:!!own}))},null,2),'application/json');
+ if(kind==='link'){const data=b64e(JSON.stringify({t:state.title,d:state.desc,q:state.query,k:T.map(t=>[t.artist,t.title,t.year||'',t.note||'',t.label||'',t.time||'']),v:state.setVideo||'',m:state.kind||''}));
   const link=location.href.split('#')[0]+'#pl='+data;
   try{await navigator.clipboard.writeText(link);toast('Ссылка скопирована')}catch(e){prompt_('Скопируйте ссылку',link)}}
 }
@@ -550,11 +686,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
 
 /* playlist opened from a shared link */
 try{const m=location.hash.match(/#pl=([\w-]+)/);if(m){const o=JSON.parse(b64d(m[1]));
- state={id:Date.now(),title:o.t||'',desc:o.d||'',query:o.q||'',tracks:(o.k||[]).map(([artist,title,year,note])=>({artist,title,year,note}))};
+ state={id:Date.now(),title:o.t||'',desc:o.d||'',query:o.q||'',kind:o.m||'',setVideo:o.v||'',tracks:(o.k||[]).map(([artist,title,year,note,label,time])=>({artist,title,year,note,label:label||'',time:time||''}))};
  if(state.tracks.length){save(true);if(state.query)$('q').value=state.query;render();toast('Открыт плейлист из ссылки')}}}catch(e){}
 
-segRender();render();
-if(state.query&&!state.sample)$('q').value=state.query;
+segRender();setMode(mode);render();
+if(state.query&&!state.sample&&state.kind!=='tracklist')$('q').value=state.query;
 function drawIcon(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
  g.fillStyle='#ff5a1f';g.beginPath();g.roundRect?g.roundRect(0,0,256,256,56):g.rect(0,0,256,256);g.fill();
  g.fillStyle='#121212';g.beginPath();g.arc(128,128,100,0,7);g.fill();g.strokeStyle='#2b2b2b';g.lineWidth=1.5;
