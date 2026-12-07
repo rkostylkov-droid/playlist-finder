@@ -465,7 +465,7 @@ async function findYt(t){
  const k='yt:'+key(t);if(pvCache.has(k))return pvCache.get(k);
  const u='https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=1&q='+encodeURIComponent(t.artist+' '+t.title)+'&key='+encodeURIComponent(cfg.yt);
  const r=await fetch(u);const d=await r.json();if(!r.ok)throw new Error((d.error&&d.error.message)||'YouTube');
- const id=d.items&&d.items[0]&&d.items[0].id.videoId;if(id){pvCache.set(k,id)}return id||null;
+ const id=d.items&&d.items[0]&&d.items[0].id.videoId;if(id){pvCache.set(k,id);store.set('pl.pv',Object.fromEntries([...pvCache].slice(-300)))}return id||null;
 }
 let ytP=null,ytReady=null;
 function loadYt(){if(ytReady)return ytReady;ytReady=new Promise(res=>{window.onYouTubeIframeAPIReady=()=>{ytP=new YT.Player('ytp',{width:'160',height:'90',playerVars:{playsinline:1,rel:0},events:{onReady:()=>res(ytP),onStateChange:e=>{
