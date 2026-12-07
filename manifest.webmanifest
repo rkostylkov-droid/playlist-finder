@@ -1,0 +1,18 @@
+{
+  "name": "Плейлист по запросу",
+  "short_name": "Плейлист",
+  "description": "Опишите настроение, и Claude соберёт плейлист из реальных треков. Слушайте превью прямо в приложении и выгружайте список.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "background_color": "#ff5a1f",
+  "theme_color": "#ff5a1f",
+  "categories": ["music", "entertainment"],
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
